@@ -95,14 +95,14 @@ final class HealthKitManager {
         }
     }
 
-    static func getStepsFromAppGroup() -> Int {
+    nonisolated static func getStepsFromAppGroup() -> Int {
         if let userDefaults = UserDefaults(suiteName: "group.com.stepwidget.shared") {
             return userDefaults.integer(forKey: "todaySteps")
         }
         return 0
     }
 
-    static func getLastUpdateFromAppGroup() -> Date? {
+    nonisolated static func getLastUpdateFromAppGroup() -> Date? {
         if let userDefaults = UserDefaults(suiteName: "group.com.stepwidget.shared") {
             return userDefaults.object(forKey: "lastUpdate") as? Date
         }
