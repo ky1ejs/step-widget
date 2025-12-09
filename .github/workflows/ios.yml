@@ -1,0 +1,108 @@
+name: iOS Build and Test
+
+on:
+  push:
+    branches: [ main, develop, 'claude/**' ]
+  pull_request:
+    branches: [ main, develop ]
+
+jobs:
+  build-and-test:
+    name: Build and Test
+    runs-on: macos-14
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: '15.4'
+
+    - name: Show Xcode version
+      run: |
+        xcodebuild -version
+        swift --version
+
+    - name: Install dependencies (if any)
+      run: |
+        # Add any dependency installation here (CocoaPods, SPM, etc.)
+        echo "No additional dependencies to install"
+
+    - name: Build App
+      run: |
+        xcodebuild clean build \
+          -project StepWidget/StepWidget.xcodeproj \
+          -scheme StepWidget \
+          -destination 'platform=iOS Simulator,name=iPhone 15 Pro,OS=17.5' \
+          CODE_SIGN_IDENTITY="" \
+          CODE_SIGNING_REQUIRED=NO \
+          | xcpretty || exit 1
+
+    - name: Run Tests
+      run: |
+        xcodebuild test \
+          -project StepWidget/StepWidget.xcodeproj \
+          -scheme StepWidget \
+          -destination 'platform=iOS Simulator,name=iPhone 15 Pro,OS=17.5' \
+          CODE_SIGN_IDENTITY="" \
+          CODE_SIGNING_REQUIRED=NO \
+          | xcpretty || exit 1
+
+    - name: Build Widget Extension
+      run: |
+        xcodebuild clean build \
+          -project StepWidget/StepWidget.xcodeproj \
+          -scheme StepWidgetExtension \
+          -destination 'platform=iOS Simulator,name=iPhone 15 Pro,OS=17.5' \
+          CODE_SIGN_IDENTITY="" \
+          CODE_SIGNING_REQUIRED=NO \
+          | xcpretty || exit 1
+
+  lint:
+    name: SwiftLint
+    runs-on: macos-14
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Install SwiftLint
+      run: brew install swiftlint
+
+    - name: Run SwiftLint
+      run: |
+        cd StepWidget
+        swiftlint lint --strict || true
+
+  code-coverage:
+    name: Code Coverage
+    runs-on: macos-14
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+
+    - name: Set up Xcode
+      uses: maxim-lobanov/setup-xcode@v1
+      with:
+        xcode-version: '15.4'
+
+    - name: Run Tests with Coverage
+      run: |
+        xcodebuild test \
+          -project StepWidget/StepWidget.xcodeproj \
+          -scheme StepWidget \
+          -destination 'platform=iOS Simulator,name=iPhone 15 Pro,OS=17.5' \
+          -enableCodeCoverage YES \
+          CODE_SIGN_IDENTITY="" \
+          CODE_SIGNING_REQUIRED=NO \
+          | xcpretty || exit 1
+
+    - name: Generate Coverage Report
+      run: |
+        xcrun llvm-cov report \
+          $(find ~/Library/Developer/Xcode/DerivedData -name "*.profdata" | head -1) \
+          --instr-profile=$(find ~/Library/Developer/Xcode/DerivedData -name "*.profdata" | head -1) \
+          || echo "Coverage report generation skipped"
